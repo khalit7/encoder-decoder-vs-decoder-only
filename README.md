@@ -219,6 +219,9 @@ Record: [line pooling and the timings](experiments/2026-11-24-e4-pooled/README.m
 
 ## Released
 
+Everything below, side by side with each model's test scores, is in one Hugging Face collection:
+[khalit/encoder-decoder-vs-decoder-only-on-transcript-qa](https://huggingface.co/collections/khalit/encoder-decoder-vs-decoder-only-on-transcript-qa).
+
 - **Data:** [khalit/transcript-qa](https://huggingface.co/datasets/khalit/transcript-qa), the permissively licensed part
   of v1: the general questions on AppTek, Taskmaster and ACI-Bench (train 72,496, validation 4,425, benchmark 16,160
   pairs; CC BY-SA 4.0), with a standalone scorer (`release/dataset/score.py`). The held-out (new question) scores above
