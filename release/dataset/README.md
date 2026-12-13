@@ -68,7 +68,7 @@ in both, so the evidence applies to either. Each line is `<role>: <text>` with t
 - `transcript.variants`: `kind` (`clean` or `messy`) and `lines`
 - `label`: `evidence` (1-based line numbers), `answer`, `summary`, `tags`, `confidence`
 - `labeller`, `labelled_variant`: which model labelled the pair and which variant it read
-- test only: `held_out`, `twin`
+- `held_out`, `twin`: whether the question is held out of training, and whether it has a reworded twin among the trained questions (both false outside the test split)
 - `meta`: what the source corpus records (domain, locale, subset, duration)
 
 The model input is the transcript rendered one turn per line as `<n>: <role>: <text>`, with the question, its options

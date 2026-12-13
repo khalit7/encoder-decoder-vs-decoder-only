@@ -36,11 +36,11 @@ def release_record(r: dict, split: str) -> dict:
         "label": r["label"],
         "labeller": r["generation_info"]["name"],
         "labelled_variant": r["generation_info"].get("labelled_variant"),
-        "meta": {k: v for k, v in (r.get("meta") or {}).items() if k in KEEP_META},
+        # every split carries the same columns (the datasets library refuses splits whose schemas differ)
+        "meta": {k: (r.get("meta") or {}).get(k) for k in KEEP_META},
+        "held_out": split == "benchmark" and r["cell"] == "unseen_q",
     }
-    if split == "benchmark":
-        out["held_out"] = r["cell"] == "unseen_q"
-        out["twin"] = out["held_out"] and r["question"]["id"] in TWINNED_HELD_OUT
+    out["twin"] = out["held_out"] and r["question"]["id"] in TWINNED_HELD_OUT
     return out
 
 

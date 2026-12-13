@@ -1,0 +1,6 @@
+Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms
+
+This model is a Model Derivative of Gemma: the encoder of T5Gemma 2 1B-1B (google/t5gemma-2-1b-1b) and the decoder-only Gemma 3 270M (google/gemma-3-270m), joined into one model. Its weights were modified by fine-tuning and by a continued-training adaptation stage, as described in
+README.md. A copy of the Gemma Terms of Use is in GEMMA_TERMS.md. The use restrictions of section 3.2 of those terms and
+the Gemma Prohibited Use Policy (https://gemma.ai/resources/prohibited-use/) apply to this model and to anything you
+distribute that is derived from it.
