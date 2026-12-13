@@ -18,11 +18,14 @@ single rescaling of the map's output for each layer (and the explained variance 
 identity map (no stitch) scored the same way, raw and at its best rescaling:
 
     uv run python -m src.train.fit_stitch --source google/t5gemma-2-270m-270m --target google/gemma-3-270m \
-        --target-layer-mean --train data/labelled_data_v2/train.jsonl --one-per-transcript --max-len 16384 \
-        --out checkpoints/stitch/270m-to-gemma3-270m-layermean-v2.pt
+        --target-layer-mean --train <train.jsonl> --one-per-transcript --max-len 16384 \
+        --out checkpoints/stitch/<pair>-layermean.pt
 
-`--one-per-transcript` takes one prompt per transcript (labelled data v2 asks 32 questions of every episode, so the
-prompts would otherwise repeat each transcript many times), which also keeps the held-out prompts on transcripts the fit
+The merged-attention maps the configs start from (`checkpoints/stitch/*-layermean-v2.pt`) were fitted this way on the
+training prompts of a second labelled dataset, since removed from the repository (last present in commit 6211eb0).
+
+`--one-per-transcript` takes one prompt per transcript (a dataset that asks many questions of every transcript would
+otherwise repeat each transcript many times), which also keeps the held-out prompts on transcripts the fit
 never saw. Both text encoders run over the same training prompts (the encoder's input at fine-tuning time: transcript and
 question, tokenised as the loop does; the two models share the Gemma tokenizer), their final states are paired
 token by token, and ridge regression from running moments (`AffineMoments`) gives the map; held-out prompts give the explained variance,

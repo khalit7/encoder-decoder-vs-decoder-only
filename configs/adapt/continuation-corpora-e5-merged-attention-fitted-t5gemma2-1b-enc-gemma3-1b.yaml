@@ -1,10 +1,10 @@
-# Adaptation stage for the E5-merged-attention 1b run (experiments/2026-11-16-e5-merged-attention-1b/, pre-registered before
-# it runs): the T5Gemma 2 1b text encoder read by Gemma 3 1B through merged attention (src/train/merged.py: every decoder
+# Adaptation stage for the E5-merged-attention 1b run (experiments/2026-11-16-e5-merged-attention-1b/; its fine-tune is
+# experiments/2026-12-08-e5-merged-attention-v1/): the T5Gemma 2 1b text encoder read by Gemma 3 1B through merged attention (src/train/merged.py: every decoder
 # layer's own key/value projections over the stitched encoder states, no rotary on encoder keys, the decoder sequence the
 # continuation only). One stitch on the encoder output (1152 -> 1152), fitted. Everything else is the 270M pilot's fitted
 # adaptation stage (configs/adapt/continuation-corpora-e5-merged-attention-fitted-t5gemma2-270m-enc-gemma3-270m.yaml) with
 # both models one size up: the continuation objective on the same outside-text sample, the same cuts, budget and recipe.
-# SDPA (the merged mask). Not in the v2 grid's order.
+# SDPA (the merged mask).
 experiment: e5-merged-attention
 name: adapt-continuation-corpora-e5-merged-attention-fitted-t5gemma2-1b-enc-gemma3-1b
 seed: 0

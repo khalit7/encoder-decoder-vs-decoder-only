@@ -881,7 +881,7 @@ def main() -> None:
                             pool_lines=cfg.model.pool_lines)
         return tr, va
 
-    # every rank, before any barrier, so a stale split stops all of them alike (labelled data v2); adaptation runs too,
+    # every rank, before any barrier, so a stale split stops all of them alike; adaptation runs too,
     # since they read the split to exclude labelled documents or train on its transcripts
     for split_dir in sorted({cfg.data.train.parent, cfg.data.val.parent}):
         check_questions(split_dir)

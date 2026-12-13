@@ -2,7 +2,7 @@
 
 The prompt is the task template of the record's family (PROMPT_TEMPLATES: data/labelled_data/prompts/
 train_task_compliance.txt for v1, which is the labelling prompt of src/synthesis/label.py without the confidence
-request; train_task_transfer.txt for the transfer data; data/labelled_data_v2/prompts/train_task.txt for v2), so
+request; train_task_transfer.txt for the transfer data), so
 every arm sees the same text: the numbered transcript, the question,
 its options with their grading rules, and the instruction to cite evidence first. The target is the
 label as compact JSON in the same order (evidence, answer, summary, tags when the question has a
@@ -28,33 +28,26 @@ import torch
 from src import prompts
 from src.synthesis.label import numbered
 from src.synthesis.schema import Label, Question
-from src.synthesis_v2 import file_sha1
-from src.synthesis_v2 import numbered as numbered_v2
 
 SEP = "\n\n"
 
 
 # The prompt the trained models see, one template file per task family (data/labelled_data*/prompts/, see src/prompts.py):
-# a written document for the transfer task (ECtHR: paragraphs, no speaker roles), a podcast episode for the v2 bank, and
-# a quality-assurance review of a call for the compliance families.
-PROMPT_TEMPLATES = {"transfer": prompts.V1 / "train_task_transfer.txt", "podcast": prompts.V2 / "train_task.txt"}
+# a written document for the transfer task (ECtHR: paragraphs, no speaker roles), and a quality-assurance review of a
+# call for the compliance families.
+PROMPT_TEMPLATES = {"transfer": prompts.V1 / "train_task_transfer.txt"}
 PROMPT_DEFAULT = prompts.V1 / "train_task_compliance.txt"
-# How the transcript's lines are numbered, per family: v2's podcast data uses `<n>. <speaker>:<utterance>` (D76), the
-# rest v1's `<n>: <speaker>: <utterance>`.
-NUMBERING = {"podcast": numbered_v2}
 
 # E4-pooled (model.pool_lines, src/train/pooled.py): where the transcript sits in a task prompt, so each line's content
-# can be pooled into one memory position. Every task template carries these markers and numbers its lines: `<n>.` in
-# data/labelled_data_v2/prompts/train_task.txt (numbered_v2), `<n>:` in the v1 templates (numbered). pool_lines is used on
-# the v1 and v2 compliance-style data only: pooling needs overlong: drop, so the transfer configs, which truncate
-# (overlong: truncate), are refused.
+# can be pooled into one memory position. Every task template carries these markers and numbers its lines `<n>:`
+# (numbered). pool_lines is used on the compliance-style data only: pooling needs overlong: drop, so the transfer
+# configs, which truncate (overlong: truncate), are refused.
 POOL_HEAD, POOL_TAIL = "\nTRANSCRIPT\n", "\n\nQUESTION: "
 _LINE_NO = re.compile(r"(\d+)[.:]")
 
 
 def pooled_line_spans(prompt: str) -> list[tuple[int, int]]:
-    """Character spans of the transcript lines' contents in a task prompt: each runs from just after a line's `<n>.`
-    (v2) or `<n>:` (v1) to
+    """Character spans of the transcript lines' contents in a task prompt: each runs from just after a line's `<n>:` to
     the start of the next line's number (its closing newline included), the last to the end of the transcript block. A
     new span opens only at the next expected number at the start of a line, so a stray newline inside an utterance stays
     inside its line's span. Raises when the prompt has no transcript block or no line numbered 1."""
@@ -77,17 +70,16 @@ def pooled_line_spans(prompt: str) -> list[tuple[int, int]]:
     return [(c, starts[k + 1][0] if k + 1 < len(starts) else b) for k, (_, c) in enumerate(starts)]
 
 
-def pooled_spans_match(prompt: str, lines: list[str], family: str = "podcast") -> bool:
-    """True when the prompt's pooled spans are exactly its transcript lines' contents as the family's numbering renders
-    them (everything after the line's number and its `.` or `:`, then the newline for every line but the last): a
-    stronger check than counting spans, which a newline followed by the next number inside an utterance could pass
-    while mis-grouping. Each line is rendered on its own as line 1 and its leading `1.` / `1:` removed."""
+def pooled_spans_match(prompt: str, lines: list[str]) -> bool:
+    """True when the prompt's pooled spans are exactly its transcript lines' contents as the numbering renders them
+    (everything after the line's number and its `:`, then the newline for every line but the last): a stronger check
+    than counting spans, which a newline followed by the next number inside an utterance could pass while
+    mis-grouping. Each line is rendered on its own as line 1 and its leading `1:` removed."""
     spans = pooled_line_spans(prompt)
     if len(spans) != len(lines):
         return False
-    number = NUMBERING.get(family, numbered)
     for k, ((s, e), ln) in enumerate(zip(spans, lines)):
-        if prompt[s:e] != number([ln])[2:] + ("\n" if k + 1 < len(lines) else ""):
+        if prompt[s:e] != numbered([ln])[2:] + ("\n" if k + 1 < len(lines) else ""):
             return False
     return True
 
@@ -122,16 +114,12 @@ def prompt_template(family: str) -> Path:
 
 
 def task_prompt(lines: list[str], speakers: list[str], q: Question) -> str:
-    if q.family == "podcast":  # the v2 bank stores its shared definitions once; the prompt opens the context with them
-        from src.synthesis_v2.question_bank import with_definitions
-
-        q = with_definitions(q)
     opts = "\n".join(f"- {o.value}: {o.criteria}" for o in q.options)
     ctx = f"\nContext: {q.description}" if q.description else ""
     tag_txt = ("\nThe answer must also carry tags chosen only from this list (empty list if none applies): "
                + "; ".join(q.tags)) if q.tags else ""
     tag_field = ', "tags": ["<tag>", ...]' if q.tags else ""
-    transcript = NUMBERING.get(q.family, numbered)(lines)
+    transcript = numbered(lines)
     return prompts.render(prompt_template(q.family), speakers=", ".join(speakers), transcript=transcript, question=q.text,
                           context=ctx, options=opts, tags_rule=tag_txt, values=q.values, tag_field=tag_field)
 
@@ -209,7 +197,7 @@ def question_subset(path: Path, k: int, seed: int) -> set[str]:
     """The record ids kept when each transcript contributes only `k` of its questions: per transcript (the id's part
     before `::`), the k question ids with the smallest seeded hash. Fixed by (seed, transcript, question), so the choice
     does not depend on file order, and a larger k keeps every pair a smaller one kept. Caps a run's compute where every
-    transcript carries many questions (labelled data v2: 32 trained questions per episode) while keeping every transcript."""
+    transcript carries many questions while keeping every transcript."""
     by_doc: dict[str, list[str]] = {}
     with path.open() as f:
         for line in f:
@@ -223,44 +211,42 @@ def question_subset(path: Path, k: int, seed: int) -> set[str]:
 
 
 def check_questions(split_dir: Path) -> None:
-    """Refuse to train on split files out of step with their build (labelled data v2): `benchmark_summary.json` records the
-    hash of the `questions.jsonl` they were built against and of each of train / val / benchmark.jsonl, and every one must
-    match. A v2 directory (one with a v2 `splits.json`) must have the summary; other directories (v1, ECtHR) are not checked."""
+    """Refuse to train on split files out of step with their build: when `benchmark_summary.json` records the hash of the
+    `questions.jsonl` the split was built against (and of each split file in `files_sha1`), every one must match. A
+    directory without a summary, or whose summary records no hashes (v1, ECtHR today), is not checked."""
     summary = split_dir / "benchmark_summary.json"
-    splits = split_dir / "splits.json"
-    is_v2 = splits.exists() and json.loads(splits.read_text()).get("version") == "v2"
     if not summary.exists():
-        if is_v2:
-            raise SystemExit(f"{split_dir}: a v2 split without benchmark_summary.json; rebuild (python -m src.synthesis_v2.benchmark)")
         return
     s = json.loads(summary.read_text())
     if "questions_sha1" not in s:
-        if is_v2:
-            raise SystemExit(f"{split_dir}: benchmark_summary.json records no hashes; rebuild (python -m src.synthesis_v2.benchmark)")
         return
-    if is_v2 and s.get("splits_created") != json.loads(splits.read_text()).get("created"):
-        raise SystemExit(f"{split_dir}: the split files were built from an earlier splits.json; rebuild (python -m src.synthesis_v2.benchmark)")
     want = {"questions.jsonl": s["questions_sha1"], **(s.get("files_sha1") or {})}
-    if is_v2 and set(want) != {"questions.jsonl", "train.jsonl", "val.jsonl", "benchmark.jsonl"}:
-        raise SystemExit(f"{split_dir}: benchmark_summary.json lacks the split files' hashes; rebuild (python -m src.synthesis_v2.benchmark)")
     for name, sha in want.items():
         have = file_sha1(split_dir / name)
         if have != sha:
             raise SystemExit(f"{split_dir}: {name} ({have[:8]}) differs from the one the split was built with ({sha[:8]}); "
-                             "rebuild (python -m src.synthesis_v2.benchmark)")
+                             "rebuild the split")
+
+
+def file_sha1(path: Path) -> str:
+    """SHA-1 of a file, read in blocks (split files reach several GB)."""
+    h = hashlib.sha1()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 24), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
 def _render_digest(pooled: bool = False) -> str:
-    """Everything that shapes a rendered prompt or target beyond the record itself: every template file in both prompt
-    folders (the v2 shared definitions included) and the source of the functions that number lines and assemble the
+    """Everything that shapes a rendered prompt or target beyond the record itself: every template file in the prompt
+    folder and the source of the functions that number lines and assemble the
     prompt and target. A change to any of them must miss the example cache, or training and evaluation would see
     different text."""
     import inspect
 
-    from src.synthesis_v2 import question_bank
-    files = sorted([*prompts.V1.glob("*.txt"), *prompts.V2.glob("*.txt")])
-    funcs: tuple[Callable[..., Any], ...] = (numbered, *NUMBERING.values(), task_prompt, target_text, record_prompt, record_lines, prompt_template,
-             fit_prompt, _variants_of, prompts.render, question_bank.with_definitions)
+    files = sorted(prompts.V1.glob("*.txt"))
+    funcs: tuple[Callable[..., Any], ...] = (numbered, task_prompt, target_text, record_prompt, record_lines, prompt_template,
+             fit_prompt, _variants_of, prompts.render)
     if pooled:  # only a pooled build's key covers the pooling functions, so existing caches stay valid
         funcs = (*funcs, pooled_line_spans, pool_marks, prompt_pool_marks, pooled_spans_match)
     src = "".join(inspect.getsource(f) for f in funcs)
@@ -305,7 +291,7 @@ def build_examples(path: Path, tokenizer, variants: list[str], max_seq_len: int,
         if pool_lines:
             enc_p, marks = prompt_pool_marks(tokenizer, [p for _, _, p, _, _ in pending])
             for id_, v, p, _, r in pending:
-                if not pooled_spans_match(p, record_lines(r, v), r["question"]["family"]):
+                if not pooled_spans_match(p, record_lines(r, v)):
                     raise ValueError(f"pool_lines: {id_} ({v}): the pooled spans are not exactly the transcript's lines")
         else:
             enc_p, marks = tokenizer([p for _, _, p, _, _ in pending])["input_ids"], [None] * len(pending)

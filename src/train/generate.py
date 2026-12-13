@@ -49,7 +49,7 @@ def encoder_pad_len(n: int) -> int:
 def tokenise_prompts(tok, pairs: list, chunk: int = 1000) -> list:
     """Each pair's prompt as int32 token ids, with the tokenizer's default special tokens (as training). Tokenised in
     chunks and stored compactly: one call over a whole benchmark holds every id as a Python int at once, about 150 bytes
-    a token, which on labelled data v2 (52,800 prompts, about 454M tokens) is more memory than the machine has."""
+    a token, which on a benchmark of 52,800 long prompts (about 454M tokens) is more memory than the machine has."""
     import numpy as np
 
     out = []

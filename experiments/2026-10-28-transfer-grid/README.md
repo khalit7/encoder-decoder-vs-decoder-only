@@ -368,8 +368,7 @@ of very different width at 4b; FSDP training (both floor arms trained under FSDP
 read 0.741); two epochs over eight articles in the two largest stitched models (their seen scores are also the lowest two);
 the operating point of an arm that answers `not_violated` on nearly every held-out pair, which a forced-choice
 log-probability reading would remove; one seed and a two-article held-out cell. The compliance dataset's own finding is
-recorded in the main README on its own evidence; the v2 podcast dataset (`experiments/2026-10-31-v2-long-podcast/`) is the
-second dataset built for this question.
+recorded in the main README on its own evidence.
 
 ## Follow-ups
 

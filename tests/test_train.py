@@ -763,10 +763,6 @@ def test_transfer_questions_get_the_document_preamble_and_compliance_questions_k
     conv = record_prompt(_doc_record(3, family="general_qa"), "clean")
     assert conv.startswith("You assess conversation transcripts for quality assurance. One turn per line, numbered.")
     assert "speaker's role as recorded by the source (text)" in conv
-    pod = record_prompt(_doc_record(3, family="podcast"), "clean")
-    assert pod.startswith("You answer questions about the transcript of a podcast episode. One turn per line, numbered.")
-    assert "host_1, host_2, ... for the hosts, guest_1, guest_2, ... for the guests, or the source's diarisation tag for any other voice (text)" in pod
-    assert "1. text:w0_0" in pod  # v2 line format (D76)
 
 
 def test_fit_prompt_keeps_the_head_and_respects_the_budget():
@@ -857,39 +853,6 @@ def test_flag_over_cap_counts_the_rendered_prompt(tmp_path, monkeypatch):
     assert gold["doc-400::q-400"]["_over_cap"] == {"clean": True} and gold["doc-2::q-2"]["_over_cap"] == {"clean": False}
 
 
-def _v2_record(ep: str, qid: str, answer: str, band: str, cell: str = "seen_q", labels: list[str] | None = None) -> dict:
-    r = _doc_record(2, family="podcast", rid=f"sporc-{ep}::{qid}")
-    r["transcript"]["variants"][0]["lines"] = [f"{lab}: words here" for lab in (labels or ["host_1", "guest_1"])]
-    r["question"]["options"] = [{"value": v, "criteria": v} for v in ("none", "one", "two_plus")]
-    r["label"]["answer"] = answer
-    r["cell"] = cell
-    r["meta"] = {"stratum": band}
-    r["provenance"] = {"method": "teacher", "labels": {"claude:opus": answer}}
-    return r
-
-
-def test_v2_gates_band_slices_and_band_floors():
-    from src.train.evaluate import V2_NON_HOST_GATE, V2_STORY_GATE, _by_gold, v2_gated
-    per06, per05, _ = V2_STORY_GATE
-    recs = [_v2_record("a", per05, "none", "0-4k"), _v2_record("a", per06, "none", "0-4k", "unseen_q"),
-            _v2_record("b", per05, "one", "12-16k"), _v2_record("b", per06, "one", "12-16k", "unseen_q"),
-            _v2_record("a", V2_NON_HOST_GATE, "none", "0-4k", "unseen_q", labels=["host_1", "host_2"]),  # hosts only
-            _v2_record("b", V2_NON_HOST_GATE, "one", "12-16k", "unseen_q", labels=["host_1", "SPEAKER_03"])]
-    gold = {r["id"]: r for r in recs}
-    assert v2_gated(gold) == {f"sporc-a::{per06}", f"sporc-a::{V2_NON_HOST_GATE}"}
-    outs = [{"id": i, "variant": "clean", "prompt_tokens": 10,
-             "text": json.dumps({"evidence": [], "answer": "none", "summary": ""})} for i in gold]
-    res, _ = _by_gold(gold, outs, "label")
-    s = res["variants"]["clean"]
-    assert s["cell=unseen_q"]["n"] == 4 and s["cell=unseen_q_ungated"]["n"] == 2
-    assert s["band=0-4k"]["accuracy"] == 1.0 and s["band=12-16k"]["accuracy"] == 0.0  # "none" is right only in 0-4k
-    assert s["band=12-16k/floor=majority_answer_in_band"]["accuracy"] == 1.0  # the band's own majority is "one"
-    assert s["band=0-4k/cell=unseen_q"]["n"] == 2
-    del gold[f"sporc-a::{per05}"]  # the story gate needs per-05 on the same episode
-    with pytest.raises(SystemExit):
-        v2_gated(gold)
-
-
 def test_question_subset_keeps_k_questions_per_transcript_independent_of_order(tmp_path):
     from src.train.data import question_subset
     rows = [{"id": f"sporc-{ep}::q{q}"} for ep in ("a", "b", "c") for q in range(10)]
@@ -907,54 +870,25 @@ def test_check_questions_refuses_split_files_built_from_another_bank(tmp_path):
     import hashlib
 
     from src.train.data import check_questions
-    check_questions(tmp_path)  # no summary: not a v2 split, nothing to check
+    check_questions(tmp_path)  # no summary: nothing to check
     (tmp_path / "questions.jsonl").write_text('{"id": "q1"}\n')
     sha = hashlib.sha1((tmp_path / "questions.jsonl").read_bytes()).hexdigest()
     (tmp_path / "benchmark_summary.json").write_text(json.dumps({"questions_sha1": sha}))
-    check_questions(tmp_path)  # not a v2 directory: the question hash alone is checked
+    check_questions(tmp_path)  # the question hash alone is recorded and matches
     (tmp_path / "questions.jsonl").write_text('{"id": "q2"}\n')
     with pytest.raises(SystemExit):
         check_questions(tmp_path)
-    # a v2 directory: every split file is tied to the summary, and the summary is required
+    # split-file hashes recorded in the summary are checked too
     (tmp_path / "questions.jsonl").write_text('{"id": "q1"}\n')
-    (tmp_path / "splits.json").write_text(json.dumps({"version": "v2", "created": "t1"}))
-    with pytest.raises(SystemExit):  # hashes of the split files missing
-        check_questions(tmp_path)
     files = {}
     for name in ("train.jsonl", "val.jsonl", "benchmark.jsonl"):
         (tmp_path / name).write_text(name)
         files[name] = hashlib.sha1(name.encode()).hexdigest()
-    (tmp_path / "benchmark_summary.json").write_text(json.dumps({"questions_sha1": sha, "files_sha1": files,
-                                                                  "splits_created": "t0"}))
-    with pytest.raises(SystemExit):  # files built from an earlier splits.json
-        check_questions(tmp_path)
-    (tmp_path / "benchmark_summary.json").write_text(json.dumps({"questions_sha1": sha, "files_sha1": files,
-                                                                  "splits_created": "t1"}))
+    (tmp_path / "benchmark_summary.json").write_text(json.dumps({"questions_sha1": sha, "files_sha1": files}))
     check_questions(tmp_path)
     (tmp_path / "train.jsonl").write_text("a stale train file")
     with pytest.raises(SystemExit):
         check_questions(tmp_path)
-    (tmp_path / "benchmark_summary.json").unlink()
-    with pytest.raises(SystemExit):
-        check_questions(tmp_path)
-
-
-def test_no_shortcut_slices_drop_the_flagged_question_band_pairs(tmp_path):
-    from src.train.evaluate import _by_gold, shortcut_pairs
-    recs = [_v2_record("a", "q1", "none", "0-4k"), _v2_record("a", "q2", "one", "0-4k"),
-            _v2_record("b", "q1", "one", "12-16k"), _v2_record("b", "q2", "one", "12-16k")]
-    gold = {r["id"]: r for r in recs}
-    report = tmp_path / "report.json"
-    report.write_text(json.dumps({"shortcut_prone": ["q1|0-4k"]}))
-    outs = [{"id": i, "variant": "clean", "prompt_tokens": 10,
-             "text": json.dumps({"evidence": [], "answer": "one", "summary": ""})} for i in gold]
-    res, _ = _by_gold(gold, outs, "label", shortcut=shortcut_pairs(report))
-    s = res["variants"]["clean"]
-    assert s["band=0-4k/cell=seen_q"]["n"] == 2 and s["band=0-4k/cell=seen_q/no_shortcut"]["n"] == 1
-    assert s["band=12-16k/cell=seen_q/no_shortcut"]["n"] == 2
-    assert s["band=0-4k/cell=seen_q/valid_only"]["n"] == 2 and s["cell=seen_q/valid_only"]["n"] == 4  # every output parses
-    plain, _ = _by_gold(gold, outs, "label")
-    assert not any("no_shortcut" in k for k in plain["variants"]["clean"])
 
 
 def test_tokenise_prompts_matches_one_call_in_any_chunking():
@@ -970,19 +904,6 @@ def test_tokenise_prompts_matches_one_call_in_any_chunking():
     for chunk in (1, 4, 1000):
         got = tokenise_prompts(Tok(), pairs, chunk=chunk)
         assert [list(g) for g in got] == want and all(g.dtype == np.int32 for g in got)
-
-
-def test_valid_only_slices_keep_only_parsed_outputs():
-    from src.train.evaluate import _by_gold
-    recs = [_v2_record("a", "q1", "one", "0-4k"), _v2_record("b", "q1", "one", "0-4k")]
-    gold = {r["id"]: r for r in recs}
-    outs = [{"id": recs[0]["id"], "variant": "clean", "prompt_tokens": 10,
-             "text": json.dumps({"evidence": [], "answer": "one", "summary": ""})},
-            {"id": recs[1]["id"], "variant": "clean", "prompt_tokens": 10, "text": '{"evidence": [1, 2, 3, 4'}]  # a runaway
-    res, _ = _by_gold(gold, outs, "label")
-    s = res["variants"]["clean"]
-    assert s["band=0-4k/cell=seen_q"]["accuracy"] == 0.5
-    assert s["band=0-4k/cell=seen_q/valid_only"]["n"] == 1 and s["band=0-4k/cell=seen_q/valid_only"]["accuracy"] == 1.0
 
 
 def test_wandb_tags_stay_within_the_64_character_cap():

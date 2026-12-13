@@ -1,11 +1,11 @@
 # Adaptation stage for E5-merged-attention with the 4b encoder in front of the Gemma 3 270M decoder
-# (experiments/2026-11-16-e5-merged-attention-mm/, pre-registered before it runs): the T5Gemma 2 4b text encoder read by
+# (experiments/2026-11-16-e5-merged-attention-mm/): the T5Gemma 2 4b text encoder read by
 # Gemma 3 270M through merged attention (src/train/merged.py). One stitch on the encoder output (2560 -> 640), fitted.
 # Everything else is the 270M pilot's fitted adaptation stage
 # (configs/adapt/continuation-corpora-e5-merged-attention-fitted-t5gemma2-270m-enc-gemma3-270m.yaml) with the 4b encoder,
 # but for memory: FSDP with 8k micro-batches, as the 4b-encoder arms in front of the 270M decoder ran here (the loss is
 # normalised by each step's supervised tokens, so the micro-batch size does not change the gradient). SDPA (the merged
-# mask). Not in the v2 grid's order.
+# mask).
 experiment: e5-merged-attention
 name: adapt-continuation-corpora-e5-merged-attention-fitted-t5gemma2-4b-enc-gemma3-270m
 seed: 0

@@ -1,8 +1,7 @@
 """Prompt templates as files, loaded with `string.Template`.
 
 Every prompt a model sees lives beside the data it produces: `data/labelled_data/prompts/` for the v1 pipeline and the
-transfer task, `data/labelled_data_v2/prompts/` for v2 (each folder has a README naming the files and their callers). The
-code holds no prompt text. Placeholders are `$name`; a template file ends with one newline, which `text` removes, so a
+transfer task (the folder has a README naming the files and their callers). The code holds no prompt text. Placeholders are `$name`; a template file ends with one newline, which `text` removes, so a
 rendered prompt is byte-for-byte what the string in the code used to be. The files are tracked in git and hashed by the
 review gate (`.claude/skills/pre-run-review/scripts/gate.py`), since a changed prompt changes a run as much as code does.
 """
@@ -16,7 +15,6 @@ from string import Template
 
 ROOT = Path(__file__).resolve().parents[1]
 V1 = ROOT / "data" / "labelled_data" / "prompts"
-V2 = ROOT / "data" / "labelled_data_v2" / "prompts"
 
 
 @cache

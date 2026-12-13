@@ -1,14 +1,14 @@
-# Datasheet — transcribed-transformer
+# Datasheet — encoder-decoder-vs-decoder-only
 
 The datasets this project holds: what each one is, where it lives, how big it is, what role it plays, and under what licence. The corpus **survey** and every acquisition decision, including refusals, live in [`SURVEYSHEET.md`](SURVEYSHEET.md); a source only earns a row here once it is on disk. The recipes for **synthetic** transcript text live in [`SYNTHSHEET.md`](SYNTHSHEET.md); when a synthetic corpus enters a training mixture, its row goes here and the recipe stays there.
 
 ## Overview
 
-`data/` holds only data; all code lives in `src/` (the prompt templates count as data: `data/labelled_data/prompts/` and `data/labelled_data_v2/prompts/`, tracked, each with a README). Sources are immutable under `data/raw/<dataset>/`, one folder per dataset. Derived artefacts — `data/interim/<name>/{train,val}.jsonl` and `data/packed/<stage>/` token streams — are regenerable and not documented here.
+`data/` holds only data; all code lives in `src/` (the prompt templates count as data: `data/labelled_data/prompts/`, tracked, with a README). Sources are immutable under `data/raw/<dataset>/`, one folder per dataset. Derived artefacts — `data/interim/<name>/{train,val}.jsonl` and `data/packed/<stage>/` token streams — are regenerable and not documented here.
 
 Measurement provenance: token counts are measured on the local copy with the tokenizer named per entry, never copied from a dataset card. Counts dated 2026-07-29 (AMI, Taskmaster) were produced with the ModernBERT-large tokenizer by pre-reset code and stand until those modules are rewritten; counts dated 2026-09-02 come from `src/preprocessing/pack.py` with the provisional Qwen3 tokenizer. `TBD` means not yet measured; nothing here is estimated.
 
-No raw sample is committed (all of `data/` except the three sheets and the two prompt-template folders is gitignored), so the examples quoted below are the canonical record of what each corpus looks like.
+No raw sample is committed (all of `data/` except the three sheets and the prompt-template folder is gitignored), so the examples quoted below are the canonical record of what each corpus looks like.
 
 Keep this file current when a dataset is added, removed, or re-scoped.
 
@@ -35,7 +35,7 @@ Licence says whether we *may* use a corpus. Tier says how close it is to the dis
 
 ## Summary — the single source of truth for ALL data
 
-**Use** says what each corpus is actually for, because two different things draw on this table: **L** = labelling case source, i.e. the conversations that `src/synthesis` labels for the compliance task (only corpora with speaker roles qualify: AppTek, Taskmaster, ACI-Bench, and SPoRC with its host identified) and the SPoRC episodes that `src/synthesis_v2` labels for labelled data v2; **X** = transfer benchmark for README question 1, where the parameters go (a public long-input short-output task with its own gold, never mixed into L or T); **T** = unlabelled transcript text. It was gathered as pretraining text for the transcript-pretraining question, which is out of scope since 2026-12-08, and packed into mixtures (`configs/mixtures/`, `data/packed/`) that no current run reads; its use today is the adaptation stage of README question 2, which samples `data/interim/` directly (`adapt.corpora` in `configs/adapt/*-corpora-*.yaml`); **C** = channel-model reference (paired verbatim/ASR); **—** = on disk, not used. Waves: **w1** = 2026-07 (initial ingests), **w2** = the 2026-08-31 acquisition round (tranche 1 of the [survey queue](SURVEYSHEET.md#ranked-ingestion-queue)), **w3** = 2026-10-28 (the transfer dataset). Three folders under `data/raw/` have no row: `icsi`, `primock57` and `oanc` are downloads from the survey queue that were never ingested and that no run reads; their licence decisions are in the SURVEYSHEET's queue table. Status vocabulary: `raw on disk` = licence verified and downloaded, no preprocessing module yet; `interim` = `data/interim/<name>/` written by its `src/preprocessing/` module; `packed (<stage>)` = in a built mixture under `data/packed/`. `—` means not applicable. Token counts name their tokenizer (*Qwen3* = provisional pack tokenizer, see below; *ModernBERT* = pre-reset 2026-07-29 measurement).
+**Use** says what each corpus is actually for, because two different things draw on this table: **L** = labelling case source, i.e. the conversations that `src/synthesis` labels for the compliance task (only corpora with speaker roles qualify: AppTek, Taskmaster, ACI-Bench, and SPoRC with its host identified); **X** = transfer benchmark for README question 1, where the parameters go (a public long-input short-output task with its own gold, never mixed into L or T); **T** = unlabelled transcript text. It was gathered as pretraining text for the transcript-pretraining question, which is out of scope since 2026-12-08, and packed into mixtures (`configs/mixtures/`, `data/packed/`) that no current run reads; its use today is the adaptation stage of README question 2, which samples `data/interim/` directly (`adapt.corpora` in `configs/adapt/*-corpora-*.yaml`); **C** = channel-model reference (paired verbatim/ASR); **—** = on disk, not used. Waves: **w1** = 2026-07 (initial ingests), **w2** = the 2026-08-31 acquisition round (tranche 1 of the [survey queue](SURVEYSHEET.md#ranked-ingestion-queue)), **w3** = 2026-10-28 (the transfer dataset). Three folders under `data/raw/` have no row: `icsi`, `primock57` and `oanc` are downloads from the survey queue that were never ingested and that no run reads; their licence decisions are in the SURVEYSHEET's queue table. Status vocabulary: `raw on disk` = licence verified and downloaded, no preprocessing module yet; `interim` = `data/interim/<name>/` written by its `src/preprocessing/` module; `packed (<stage>)` = in a built mixture under `data/packed/`. `—` means not applicable. Token counts name their tokenizer (*Qwen3* = provisional pack tokenizer, see below; *ModernBERT* = pre-reset 2026-07-29 measurement).
 
 | Dataset | Added | Use | Status | Role | Track | Tier | SA | Local path | Raw size (MB) | Tokens | License |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -108,93 +108,6 @@ Found by the benchmark-construction and whole-codebase audits of 2026-09-29 and 
 - **Evidence keys** are one labeller's lines (the teacher's under gold = teacher, Opus's under gold = opus), never marked exhaustive; evidence recall is a lower bound. The scorer scores the key as written: an empty key means empty, and an `NA` answer whose labeller cited lines is scored against those lines.
 - **Rare-event families** have 21 to 32 gold positives per detection question under gold = teacher (AppTek: dissatisfaction 32, vulnerability present 26, complaint 21; SPoRC vulnerability disclosed 23), and 0 to 7 on Taskmaster and ACI-Bench; no rare-event claim is possible on those two corpora.
 - **AppTek as training text.** 72% of training pairs are AppTek calls although the card states an evaluation-only intent and this sheet's row says "never training text": that row describes the corpus's role as pretraining text (it is not packed), and the labelled pairs built on its calls are used for the research-only fine-tune, a decision recorded here rather than reversed. No call is shared between splits.
-
-## Labelled data v2 (long podcast episodes; labelled 2026-11-02 to 2026-11-05, split frozen 2026-11-05)
-
-The second iteration of the labelled data, kept apart from v1 in every file: records under `data/labelled_data_v2/`
-(`episodes.jsonl` the episode pool, `questions.jsonl` the bank, then the ledger, splits and `train/val/benchmark.jsonl`
-as v1 has them), code under `src/synthesis_v2/`, its own experiment record. Purpose: a long-input, short-output dataset
-in the target modality (real diarised ASR) whose answers depend on the whole transcript, to test where capacity should
-go when the input is long; the public transfer datasets could not (see `experiments/2026-10-28-transfer-grid/`). Source:
-SPoRC only (Track NC, tier 1; the row above), so nothing derived from v2 is released.
-
-**Episode pool** (`src/synthesis_v2/episodes.py`, seed 0): the conversational SPoRC subset (357,690 episodes)
-filtered to 2 to 4 speakers (dropped 112,201), at least 40 turns (25,584),
-no episode or podcast the v1 labelling touched (7,603), a known duration and at least 90
-words per minute so partial transcripts are excluded (3,859),
-and a rendered length inside one of the strata (2,313 outside every band);
-206,130 eligible. Candidates were then measured exactly and dropped as monologues when the second speaker held
-under 10% of the words (495) or as collapsed
-transcripts when one line held over 25% of the words (254).
-At most two episodes per podcast. Strata by the exact Gemma 3 token count of the rendered transcript (`n: SPEAKER_NN:
-text`, one turn per line, before the host is renamed); the first three fit the 16k training cap, the fourth is labelled
-and parked for a longer-context run. Pool: **7,000 episodes from 6,326 podcasts**; categories business 1112, society 919, education 691, sports 648, religion 521, news 472, health 437, comedy 407, arts 376, leisure 314, tv 311, music 189.
-
-| Stratum | Episodes | Tokens min / p50 / p90 / max | Turns p50 / p90 | Speakers 2 / 3 / 4 |
-|---|---|---|---|---|
-| `2-4k` | 2,000 | 2,000 / 3,228 / 3,869 / 3,998 | 66 / 128 | 1084 / 608 / 308 |
-| `4-8k` | 2,000 | 4,002 / 4,717 / 6,204 / 7,992 | 137 / 266 | 862 / 717 / 421 |
-| `8-16k` | 2,000 | 8,003 / 11,071 / 14,468 / 15,495 | 231 / 456 | 498 / 847 / 655 |
-| `16-32k` | 1,000 | 16,003 / 19,379 / 25,310 / 31,960 | 631 / 1065 | 39 / 381 / 580 |
-
-**Rendering and strata revised (owner's decision, 2026-11-01).** v2 transcripts are rendered with no preprocessing: one
-corpus turn per line exactly as SPoRC distributes it, `n: <speaker tag>: <utterance>`, without merging same-speaker
-fragments, removing non-speech tokens, collapsing repetition loops or splitting long turns. The strata become `0-4k`,
-`4-8k`, `8-12k` and `12-16k` on that rendering, about 6,000 episodes in all, starting from the current pool re-bucketed;
-the table above is the seed-0 draw under the old strata. Line format (owner's decision, same day): v2 transcripts are
-rendered `<line_number>. <speaker tag>:<utterance>`, with the identified `host_N` / `guest_N` labels in training and
-labelling (other voices keep their diarisation tag); this is v2's exception to the "Model input format" above, which v1
-keeps. Strata are sized on `<line_number>. <SPEAKER_NN>:<utterance>`, the corpus's own tags: **2,028 / 1,996 / 1,209 /
-777** buildable conversations in `0-4k` / `4-8k` / `8-12k` / `12-16k`. Selection (2026-11-01, `src/synthesis_v2/strata.py`):
-**1,500 / 1,500 / 1,500 / 1,500** episodes (6,000; one `0-4k` episode from the nearest cell of one that no draw could fill; 3,704 reused, 2,467 newly drawn and identified, 31 of those rejected),
-each stratum allocated to cells by a measured population sample, the top stratum capped at 14,808 sizing tokens so the
-longest prompt plus a 700-token answer fits in 16,384; ids in `data/labelled_data_v2/selected_ids.txt`, per-stratum
-statistics in the v2 experiment record.
-
-**Question bank v2** (`src/synthesis_v2/question_bank.py`, family `podcast`, 43 candidate questions after a second round of six common-trigger relational questions on 2026-10-31, 13 proposed held out of training as the zero-shot cell, 13 parametrised templates; the pilot's measured agreement and answer distributions fix the final bank at the owner's target of 30 trained and 10 held out): written for podcasts after three independent analyses
-of the pool (one grounded in reading 24 episodes, one from the long-input QA literature, one adversarial) and three
-independent clarity audits that rewrote every question against a shared set of definitions; every question pairs two
-places in the episode or asks a global negative, no question refers to a line range, and questions the pool showed to
-be decidable from the opening or closing 300 words were excluded. Hosts are rendered `host_1:`, `host_2:` and guests `guest_1:`, `guest_2:`
-in order of first appearance (co-hosted shows are common; the pilot ran with every host as `host:`, changed 2026-10-31)
-and questions speak of "a host" and "a non-host speaker". After two pilots (2026-10-31) the bank held 40 questions,
-26 trained and 14 held out; on 2026-11-01 the 14 that take a per-episode name or topic argument were removed, so no
-question takes an argument. On 2026-11-02 a further pilot on the verbatim rendering (120 episodes, 30 per stratum of
-0-4k / 4-8k / 8-12k / 12-16k) re-tested the 26 remaining questions (19 passed) and 26 new argument-free candidates (25
-passed): the approved bank is **44 questions, 32 trained and 12 held out**, in `questions.jsonl`. Candidates not yet
-piloted would go to `questions_provisional.jsonl`, which exists only while there are any (none now). The 37 removed ids
-stay listed in the bank file as `REMOVED`; per-question tables in `data/labelled_data_v2/pilot/report_r4a.md`,
-`report_r4b.md` and `report_r5.md`. Speaker roles are identified for all 6,120
-in-cap episodes (2026-11-01: 430 from SPoRC's own labels where complete, the rest by Sonnet; the pool was topped up by 120
-episodes with a second seed so that every in-cap stratum holds at least 2,000 conversations the identifier accepts):
-6,010 buildable conversations, 2,004 / 2,004 / 2,002 by stratum; pool 7,120 episodes including the parked 16-32k stratum. **Pilot (2026-10-31):** 117 episodes (40 per in-cap stratum drawn, 3 without an identifiable host), one Opus pass (the gold, 4,139 labels, $112.86 as the CLI reports it) and one Sonnet pass (4,139 labels, $55.31), seven questions per call. Bank-mean Opus-against-Sonnet kappa by stratum 0.678 / 0.709 / 0.671 (the pre-registered stop rule, under 0.40 at 8–16k or 0.20 below 2–4k, did not fire). 23 questions survive the pre-registered cut rules, 13 are cut (7 for agreement under 0.40 in a stratum, 6 for `none` or one answer above the skew thresholds), 1 is unmeasurable; per-question table in `data/labelled_data_v2/pilot/report.md`. **Production labelling (2026-11-02):** all 6,000 selected episodes x 44 questions by Opus through one lean `claude -p` call per episode (all questions at once, shared definitions printed once, minimal system prompt, no tools, no prompt caching), into `labelled_data.jsonl`; on 60 pilot episodes this route agreed with the pilot's Opus labels at 0.916 against Opus's own run-to-run 0.914, at 6.4x lower cost (see the v2 experiment record). Complete on 2026-11-05: 264,000 labels, none missing.
-
-**Held-out set revised (2026-11-05).** An audit over all labels found held-out per-03 ("story answered")
-answerable from trained per-05 on 71% of episodes, so per-03 moved to training and agr-01 ("agreement stated"), the
-trained question least predictable from the others, is held out in its place: still 32 trained and 12 held out.
-
-**Split (2026-11-05, `src/synthesis_v2/split.py`, seed 0; `splits.json`).** By episode, 1,150 train / 50 val / 300
-benchmark per band: `train.jsonl` 4,600 episodes, 147,200 pairs (trained questions only); `val.jsonl` 200 episodes, 6,400
-pairs; `benchmark.jsonl` 1,200 episodes, 52,800 pairs (38,400 trained-question, 14,400 held-out, `cell` marks which).
-Val and benchmark come only from episodes with no link (feed id, show title, episode title and duration, host name,
-iTunes owner or author, transcript text) to another selected episode, to the episodes the question bank was written
-against, to any SPoRC document the earlier adaptation stages read, or to v1's labelled SPoRC episodes. Every benchmark
-pair carries Opus's label as `label` (`provenance.method` `teacher`, as in v1, since the training labeller is the gold).
-`benchmark_summary.json` holds the pair counts, the `splits.json` the files were built from, and the hashes of
-`questions.jsonl` and of the three split files; training and evaluation refuse files that no longer match.
-
-**Known limitations of the split.** The benchmark holds no show from a network whose owner name has two or more words and
-few shows with several episodes, since those connect to something in train; it leans to single-feed, smaller shows. The
-rare-answer floor of the benchmark draw over-represents the rarest answer classes (up to about 2.2 times, where it binds, their share of
-the eligible pool; the split report lists them), so benchmark class rates are not population rates.
-
-**Known limitations, recorded before labelling.** Diarisation: in a 600-episode sample the median episode has 38% of
-its lines at two words or fewer, lines can hold two speakers' words, and tags swap; evidence line numbers inherit that
-noise, and questions attribute content only to the host against anyone else. SPoRC's own `host_speaker_labels` cover
-1,364 of the 6,615 episodes of the first pool build and agree with the v1 Sonnet identification on 306 of 349 where
-both exist, so the host is identified by the labeller as in v1 and SPoRC's label is kept as a cross-check. Episode
-descriptions (used to seed the parametrised topic questions) are present for 5,999 of 6,615 first-pool episodes at 80
-characters or more.
 
 ## AMI Meeting Corpus
 

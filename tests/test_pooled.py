@@ -1,4 +1,4 @@
-"""E4-pooled: line spans and pool marks from a v2 prompt, the pooling op, and the pooled loss and generation paths."""
+"""E4-pooled: line spans and pool marks from a task prompt, the pooling op, and the pooled loss and generation paths."""
 
 import pytest
 
@@ -7,9 +7,9 @@ torch = pytest.importorskip("torch")
 
 def _prompt(lines: list[str]) -> str:
     from src import prompts
-    from src.synthesis_v2 import numbered
-    from src.train.data import PROMPT_TEMPLATES, SEP
-    return prompts.render(PROMPT_TEMPLATES["podcast"], speakers="host_1, guest_1", transcript=numbered(lines),
+    from src.synthesis.label import numbered
+    from src.train.data import PROMPT_DEFAULT, SEP
+    return prompts.render(PROMPT_DEFAULT, speakers="host_1, guest_1", transcript=numbered(lines),
                           question="Was a name given?", context="", options="- yes: it was\n- no: it was not",
                           tags_rule="", values="yes | no", tag_field="") + SEP
 
@@ -22,17 +22,17 @@ def test_spans_cover_each_line_after_its_number_including_the_newline():
     p = _prompt(LINES)
     spans = pooled_line_spans(p)
     assert len(spans) == len(LINES)
-    assert [p[s:e] for s, e in spans] == [" host_1:Hello and welcome.\n", " guest_1:Thanks, 2. glad to be here\n",
-                                          " host_1:[MUSIC\n", " host_1:] >> Well"]
+    assert [p[s:e] for s, e in spans] == [" host_1: Hello and welcome.\n", " guest_1: Thanks, 2. glad to be here\n",
+                                          " host_1: [MUSIC\n", " host_1: ] >> Well"]
     # the numbers themselves are outside every span
-    assert all(p[s - 2:s] in ("1.", "2.", "3.", "4.") for s, _ in spans)
+    assert all(p[s - 2:s] in ("1:", "2:", "3:", "4:") for s, _ in spans)
 
 
 def test_a_newline_inside_an_utterance_stays_in_its_line_even_before_a_number():
     from src.train.data import pooled_line_spans
     p = _prompt(["host_1: one\n7. not a line", "guest_1: two"])
     spans = pooled_line_spans(p)
-    assert [p[s:e] for s, e in spans] == [" host_1:one\n7. not a line\n", " guest_1:two"]
+    assert [p[s:e] for s, e in spans] == [" host_1: one\n7. not a line\n", " guest_1: two"]
 
 
 def test_spans_refuse_a_prompt_without_a_transcript_block():
@@ -186,7 +186,7 @@ def test_collate_carries_marks_aligned_with_the_encoder_side_and_the_cache_keeps
 
 def test_span_check_catches_a_newline_followed_by_the_next_number_inside_an_utterance():
     from src.train.data import pooled_line_spans, pooled_spans_match
-    lines = ["host_1: one\n2. fake", "guest_1: two"]
+    lines = ["host_1: one\n2: fake", "guest_1: two"]
     p = _prompt(lines)
     assert len(pooled_line_spans(p)) == len(lines)  # counting alone is fooled
     assert not pooled_spans_match(p, lines)
@@ -226,5 +226,4 @@ def test_v1_lines_pool_after_their_number_and_colon():
                        tag_field="") + SEP
     spans = pooled_line_spans(p)
     assert [p[s:e] for s, e in spans] == [" agent: Hello, how can I help?\n", " customer: I want to: cancel\n", " agent: Sure"]
-    assert pooled_spans_match(p, lines, "general_qa") and not pooled_spans_match(p, lines, "podcast")
-    assert pooled_spans_match(_prompt(LINES), LINES, "podcast") and not pooled_spans_match(_prompt(LINES), LINES, "general_qa")
+    assert pooled_spans_match(p, lines) and not pooled_spans_match(p, lines[:2])

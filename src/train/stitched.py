@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 
 import torch
+from safetensors.torch import load_file
 from torch import nn
 
 
@@ -85,7 +86,8 @@ class Stitched(nn.Module):
         path = Path(path)
         meta = json.loads((path / "stitched.json").read_text())
         m = cls.from_pretrained(meta["enc_base"], meta["dec_base"], attn or meta["attn"], gradient_checkpointing)
-        sd = torch.load(path / "stitched.pt", map_location="cpu")
+        st = path / "stitched.safetensors"  # the public release ships safetensors; training writes stitched.pt
+        sd = load_file(st) if st.exists() else torch.load(path / "stitched.pt", map_location="cpu")
         # the head is tied to the decoder's embeddings; an export gathered from FSDP shards carries the shared tensor
         # once, under the embedding key, so the head key may be absent: load what is there and re-tie
         missing, unexpected = m.load_state_dict(sd, strict=False)

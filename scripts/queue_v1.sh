@@ -11,10 +11,9 @@
 #   scripts/queue_v1.sh run configs/e5-merged-attention/t5gemma2-1b-enc-gemma3-1b-fitted.yaml [more configs ...]
 #   scripts/queue_v1.sh gate-args [<config.yaml>...]   # print the gate's argument list for `run` of these configs
 #
-# The stages mirror scripts/queue_v2.sh's for one run. What differs is the data: the v1 benchmark is pinned by the hash
-# of its files (v1's benchmark_summary.json records none), checked when the queue starts and again before each run's
-# training, generation and scoring; both transcript variants are generated (clean and messy; a record without a clean transcript has
-# the messy one only); and there is no shortcut-probe report. Generation renders the prompt the run trained on and never
+# The v1 benchmark is pinned by the hash of its files (v1's benchmark_summary.json records none), checked when the queue
+# starts and again before each run's training, generation and scoring; both transcript variants are generated (clean and
+# messy; a record without a clean transcript has the messy one only). Generation renders the prompt the run trained on and never
 # cuts a transcript. The answer budget is the 512 tokens every v1 run was generated under; 116 of the 20,700 gold
 # answers are longer (the longest 1,573 tokens, measured 2026-12-08), so every run is capped on those alike. Only the
 # training-environment backends are served (hf_encdec, stitched, soft, merged); a decoder-only run needs the vLLM path,

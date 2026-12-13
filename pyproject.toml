@@ -1,5 +1,5 @@
 [project]
-name = "transcribed-transformer"
+name = "encoder-decoder-vs-decoder-only"
 version = "0.1.0"
 description = "Long transcript in, short structured answer out: where the parameters go between encoder and decoder, how to join the two, and what it costs to serve"
 requires-python = ">=3.11"

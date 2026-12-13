@@ -33,6 +33,7 @@ import types
 from pathlib import Path
 
 import torch
+from safetensors.torch import load_file
 from torch import nn
 
 
@@ -189,7 +190,8 @@ class MergedAttention(nn.Module):
         path = Path(path)
         meta = json.loads((path / "merged.json").read_text())
         m = cls.from_pretrained(meta["dec_base"], meta["enc_base"], attn or meta["attn"], gradient_checkpointing)
-        sd = torch.load(path / "merged.pt", map_location="cpu")
+        st = path / "merged.safetensors"  # the public release ships safetensors; training writes merged.pt
+        sd = load_file(st) if st.exists() else torch.load(path / "merged.pt", map_location="cpu")
         missing, unexpected = m.load_state_dict(sd, strict=False)
         tied = {"lm_head.weight"}  # tied to the decoder's embeddings; an FSDP-gathered export may carry it once
         if unexpected or set(missing) - tied:

@@ -1,4 +1,4 @@
-"""Run configuration: one YAML per run under configs/ (<experiment>/, adapt/, v2/, transfer/ecthr/), validated here, logged to
+"""Run configuration: one YAML per run under configs/ (<experiment>/, adapt/, transfer/ecthr/), validated here, logged to
 wandb resolved."""
 
 from pathlib import Path
@@ -34,7 +34,7 @@ class DataConfig(BaseModel):
     # the document from the tail so its head is read (the transfer datasets, which carry no evidence; data.fit_prompt)
     overlong: Literal["drop", "truncate"] = "drop"
     # train side only: keep this many questions per transcript (a seeded, fixed choice; data.question_subset), which is how
-    # a run's compute is capped on data with many questions per transcript (labelled data v2); None keeps every record
+    # a run's compute is capped on data with many questions per transcript; None keeps every record
     questions_per_episode: int | None = None
     question_seed: int = 0
 
@@ -68,7 +68,7 @@ class ModelConfig(BaseModel):
     # E6 native hybrid (hf_encdec only): the decoder is fed the prompt as well, before the target, so it reads the raw input
     # through self-attention and the encoder's view of it through cross-attention; loss on the target only
     decoder_sees_prompt: bool = False
-    # E4-pooled (hf_encdec only, DDP, fine-tuning on the v1 or v2 task prompts): the encoder reads the whole prompt, then each transcript
+    # E4-pooled (hf_encdec only, DDP, fine-tuning on the v1 task prompts): the encoder reads the whole prompt, then each transcript
     # line's content is averaged into one memory position and the decoder reads that shorter memory (src/train/pooled.py)
     pool_lines: bool = False
     lora_r: int = 0  # encdec only: LoRA rank on both towers (0 = full training); cross-attention always trains in full

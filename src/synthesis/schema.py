@@ -30,9 +30,9 @@ from pydantic import BaseModel, model_validator
 # architecture findings hold off the compliance task; ECtHR) supplies its own option values instead.
 COMPLIANCE_ANSWERS = ("pass", "fail", "partial_pass", "NA")
 Answer = str
-# eod = expression of dissatisfaction; transfer = a public dataset with its own gold (ECtHR); podcast = the v2 long-episode
-# bank (src/synthesis_v2/question_bank.py), whose options are its own vocabulary like transfer's
-Family = Literal["vulnerability", "complaint", "eod", "general_qa", "transfer", "podcast"]
+# eod = expression of dissatisfaction; transfer = a public dataset with its own gold (ECtHR), whose options are its own
+# vocabulary
+Family = Literal["vulnerability", "complaint", "eod", "general_qa", "transfer"]
 Track = Literal["track-p", "track-nc"]
 
 
@@ -63,7 +63,7 @@ class Question(BaseModel):
             raise ValueError(f"{self.id}: a question needs at least two options")
         if len(values) != len(set(values)):
             raise ValueError(f"{self.id}: duplicate option values")
-        if self.family not in ("transfer", "podcast"):
+        if self.family != "transfer":
             if "pass" not in values or "fail" not in values:
                 raise ValueError(f"{self.id}: options must include pass and fail")
             bad = set(values) - set(COMPLIANCE_ANSWERS)

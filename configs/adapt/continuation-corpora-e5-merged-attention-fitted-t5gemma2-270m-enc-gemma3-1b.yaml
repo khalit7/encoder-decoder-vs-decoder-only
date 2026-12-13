@@ -4,7 +4,7 @@
 # encoder output (640 -> 1152), fitted. Everything else is the 1b stage
 # (configs/adapt/continuation-corpora-e5-merged-attention-fitted-t5gemma2-1b-enc-gemma3-1b.yaml) with the 270m encoder
 # and its stitch in place of the 1b's: the continuation objective on the same outside-text sample, the same cuts, budget
-# and recipe. SDPA (the merged mask). Not in the v2 grid's order.
+# and recipe. SDPA (the merged mask).
 experiment: e5-merged-attention
 name: adapt-continuation-corpora-e5-merged-attention-fitted-t5gemma2-270m-enc-gemma3-1b
 seed: 0

@@ -3,7 +3,7 @@
 # states, no rotary on encoder keys, the decoder sequence the continuation only). One stitch on the encoder output: learned. Everything else is the
 # E5-soft-tokens++ stage on the same pair (configs/adapt/continuation-corpora-e5-soft-tokens-t5gemma2-270m-enc-gemma3-270m.yaml):
 # the continuation objective on the same outside-text sample, the same cuts, budget and recipe, so the two interfaces differ
-# only in how the decoder reads the encoder. SDPA (the merged mask). Pilot: not in the v2 queue; pre-registered before it runs.
+# only in how the decoder reads the encoder. SDPA (the merged mask). Pre-registered before it ran.
 experiment: e5-merged-attention
 name: adapt-continuation-corpora-e5-merged-attention-learned-t5gemma2-270m-enc-gemma3-270m
 seed: 0

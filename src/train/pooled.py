@@ -1,7 +1,7 @@
 """E4-pooled: a native T5Gemma 2 encoder-decoder whose decoder reads one vector per transcript line.
 
 The encoder reads the whole prompt exactly as in E4. Its output states are then pooled before the decoder sees them:
-the tokens of each transcript line's content (everything after the line's `<n>.` on v2 or `<n>:` on v1: the speaker tag, the utterance and the
+the tokens of each transcript line's content (everything after the line's `<n>:`: the speaker tag, the utterance and the
 newline that ends it, which the last line does not have) are averaged into one vector, and every other prompt token keeps its own state (the frame and
 instructions, the question, its options, and each line's number, so the evidence line numbers stay readable token by
 token). The decoder then reads that shorter memory through its own merged attention, unchanged. No new weights.

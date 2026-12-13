@@ -11,5 +11,3 @@ newline removed on load). Tracked in git and hashed by the review gate.
 | `identify_speakers.txt` | `src/synthesis/identify_speakers.py` | the v1 host identification (one host) |
 | `grade_labels.txt` | `src/synthesis/grade_labels.py` | the judge |
 | `probe_bank.txt` | `src/synthesis/probe_bank.py` | the answer-distribution probe of the bank |
-
-The v2 pipeline's templates live in `data/labelled_data_v2/prompts/`.

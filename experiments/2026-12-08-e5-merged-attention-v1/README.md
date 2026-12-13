@@ -6,28 +6,24 @@ stage in its final form on 2026-12-09, after the first two runs were scored. One
 
 ## Why these runs
 
-Merged attention has only been run on labelled data v2. Two things limit what those runs say about the join:
+Merged attention was first run on a second labelled dataset, since withdrawn from the repository (the records as they
+stood are in commit `6211eb0`). Those runs had no decoder-only control that went through the adaptation stage, so "ahead
+of its decoder" mixed the stage with the encoder.
 
-- **The control.** On v2 the decoder-only control did not go through the adaptation stage, so "ahead of its decoder"
-  mixes the stage with the encoder.
-- **The cell.** v2's held-out cell is twelve questions, and most runs there score at or below always giving the most
-  common answer.
-
-v1 has neither limit. Its decoder-only controls went through the same adaptation stage (`e1pp-gemma3-270m`,
+v1 does not have that limit. Its decoder-only controls went through the same adaptation stage (`e1pp-gemma3-270m`,
 `e1pp-gemma3-1b-pt`), the soft-token runs exist at the same sizes after the same stage, and the T5Gemma 2 pairs of the
 same sizes are there to read against. So on v1 the three joins of question 2 (`README.md`, "Three questions") can be
 compared on one dataset, each against a control that differs from it in the join only.
 
-For the first four runs nothing has to be adapted again. The adaptation-stage exports made for the v2 runs
+For the first four runs nothing has to be adapted again. The adaptation-stage exports made for those earlier runs
 (`experiments/2026-11-06-e5-merged-attention-pilot/`, `experiments/2026-11-16-e5-merged-attention-1b/`,
 `experiments/2026-11-16-e5-merged-attention-mm/`) are the starting points, and the v1 fine-tune configs were written
-with them as the source of the v2 configs. The two runs added later need one new map and one new stage between them
+with them, as the sources of the earlier runs' configs. The two runs added later need one new map and one new stage between them
 (below).
 
 ## The runs
 
-Six runs, the fitted start only. The learned start is left out: v2 answered its question (the fitted start ended ahead
-on both cells), and its held-out score there was at the floor.
+Six runs, the fitted start only. The learned start is left out, as decided from the earlier runs (commit `6211eb0`).
 
 | Order | Run | Encoder into decoder | Config | Starts from |
 |---|---|---|---|---|
@@ -36,11 +32,9 @@ on both cells), and its held-out score there was at the floor.
 | 3 | `e5-merged-attention-fitted-t5gemma2-1b-enc-gemma3-270m` | 1B into Gemma 3 270M | `configs/e5-merged-attention/t5gemma2-1b-enc-gemma3-270m-fitted.yaml` | `checkpoints/adapt-continuation-corpora-e5-merged-attention-fitted-t5gemma2-1b-enc-gemma3-270m/final` |
 | 4 | `e5-merged-attention-fitted-t5gemma2-4b-enc-gemma3-270m` | 4B into Gemma 3 270M | `configs/e5-merged-attention/t5gemma2-4b-enc-gemma3-270m-fitted.yaml` | `checkpoints/adapt-continuation-corpora-e5-merged-attention-fitted-t5gemma2-4b-enc-gemma3-270m/final` |
 
-The first two are the sizes at which both joins also exist on v2, and they started first (2026-12-08, 20:13). The last
-two extend the comparison to larger encoders in front of the small decoder. I first meant to decide on them after
+The first two started first (2026-12-08, 20:13). The last two extend the comparison to larger encoders in front of the small decoder. I first meant to decide on them after
 reading the first two. I decided the same evening instead, while the first run was still training and before any score
-existed: all four run. On v1 each of the two has its soft-token run and its mixed pair to read against, which v2 does
-not offer (soft tokens were never run there at these sizes). They start when the first two have finished.
+existed: all four run. On v1 each of the two has its soft-token run and its mixed pair to read against. They start when the first two have finished.
 
 ### Added later: the 270M encoder into Gemma 3 1B, and the 1B encoder into Gemma 3 1B without the stage
 
@@ -60,11 +54,12 @@ The first version of this section had the run without the stage at 270M into Gem
 already exist there, and it needs nothing new. The 270M run without the stage was withdrawn unrun.
 
 Nothing existed for the 270M encoder into Gemma 3 1B, so that run needs two new things. The map is fitted as the other
-four were (`src/train/fit_stitch.py --target-layer-mean --one-per-transcript --max-len 16384` on the v2 training
-prompts), on CPU because both GPUs were training: held-out explained variance 0.645, the same as the 1B encoder's map
+four were (`src/train/fit_stitch.py --target-layer-mean --one-per-transcript --max-len 16384` on the withdrawn
+dataset's training prompts), on CPU because both GPUs were training: held-out explained variance 0.645, the same as the 1B encoder's map
 into this decoder. The adaptation stage is the 1B encoder's stage with the 270M encoder and its map in place of the
-1B's: the same outside-text sample, cuts, budget and recipe. The stage runs first, through `scripts/queue_v2.sh adapt`;
-then the fine-tune without the stage; then the fine-tune from the stage's export.
+1B's: the same outside-text sample, cuts, budget and recipe. The stage runs first, through the queue script then in
+use (`scripts/queue_v2.sh adapt`, since removed; in commit `6211eb0`); then the fine-tune without the stage; then the
+fine-tune from the stage's export.
 
 **How they run.** `scripts/queue_v1.sh run <config>...`: the review gate before every stage, a smoke on the longest
 examples, the fine-tune, generation of both transcript variants on both GPUs with a completeness check (38,220 outputs),
@@ -107,14 +102,15 @@ and the soft-token runs, with v1's labelled calls excluded.
   soft-token fine-tunes use the same except at 1B into Gemma 3 1B (8,192), and the decoder-only controls use 32,768.
   In the adaptation stage, the 1B into Gemma 3 1B export used 16,384 against the soft-token stage's 8,192, and the
   4B-encoder export ran under FSDP at 8,192 against DDP at 16,384 for the Gemma 3 270M control's stage.
-- The map's starting point was fitted on v2 training prompts, one per episode, because the exports were made for the v2
-  runs. None of the 60 SPoRC episodes in the v1 benchmark is among v2's 4,600 training episodes (checked 2026-12-08).
+- The map's starting point was fitted on the withdrawn dataset's training prompts (long podcast episodes), one per
+  episode, because the exports were made for the earlier runs. None of the 60 SPoRC episodes in the v1 benchmark is
+  among that dataset's 4,600 training episodes (checked 2026-12-08).
 - The controls and the soft-token runs were generated and scored in September and October. The benchmark file is the
   same one, pinned by its hash.
 - For the two added runs: the new adaptation stage uses 16,384 tokens per micro-batch against 8,192 for the soft-token
   stage of the same sizes (as at 1B into Gemma 3 1B). The soft-token run without the stage started from a map fitted on
   v1 training prompts onto the decoder's token embeddings and used 8,192 tokens per micro-batch; the run here starts
-  from the map fitted on v2 training prompts onto the decoder's layer inputs, the map its staged twin's stage started
+  from the map fitted on the withdrawn dataset's training prompts onto the decoder's layer inputs, the map its staged twin's stage started
   from, and uses 16,384 as that twin did.
 
 One limit is shared by every v1 run and so does not separate them: answers are generated under a 512-token budget, and
@@ -122,18 +118,17 @@ One limit is shared by every v1 run and so does not separate them: answers are g
 
 ## Predictions
 
-A gap under 0.02 is no difference; a gap of exactly 0.020 counts as a difference. They are informed by the v2 results,
-stated here so the reader can discount them accordingly.
+A gap under 0.02 is no difference; a gap of exactly 0.020 counts as a difference. They are informed by the earlier
+runs on the withdrawn dataset (commit `6211eb0`), which the reader should discount them for.
 
 - **H1, the join helps its decoder.** Each run is at least 0.02 above its decoder after the stage on answers and on
   evidence. Disconfirmed for a run if either gap is under 0.02.
 - **H2, new questions.** Each run is at least 0.02 above its decoder after the stage on new questions. For the 1B
-  encoder into Gemma 3 1B this follows v2, where it was the one run clearly ahead of its decoder on held-out questions,
-  and goes against soft tokens at the same sizes, which gained nothing here (0.505 against 0.507). For the Gemma 3 270M
-  decoder it follows the soft-token runs on v1 and goes against v2's held-out cell. Disconfirmed for a run if the gap is
+  encoder into Gemma 3 1B this goes against soft tokens at the same sizes, which gained nothing here (0.505 against
+  0.507). For the Gemma 3 270M decoder it follows the soft-token runs on v1. Disconfirmed for a run if the gap is
   under 0.02.
 - **H3, level with or ahead of soft tokens.** On answers each run is within 0.02 of the soft-token run of the same
-  sizes, or above it; on v2 merged attention was ahead at both matched sizes. Disconfirmed for a run if it is 0.02 or
+  sizes, or above it. Disconfirmed for a run if it is 0.02 or
   more below.
 - **H4, short of a pair.** On new questions each run is at least 0.02 below the T5Gemma 2 pair of the same sizes.
   Disconfirmed for a run if it is within 0.02 or above.
@@ -418,7 +413,4 @@ only; and the differences listed under "What is not" apply throughout.
   single runs 0.001 apart on answers.
 - The run without the stage with Gemma 3 270M as the decoder. It is the decoder that gains most from an encoder, and
   neither join has been run into it without the stage.
-- The learned start without the stage, to see whether it is the fitted map that makes the stage unnecessary. On v2 the
-  learned start was behind the fitted one even with the stage.
-- The v2 decoder-only controls after the stage, still not run, so that the v2 merged-attention and soft-token runs
-  get the matched control the v1 runs have here.
+- The learned start without the stage, to see whether it is the fitted map that makes the stage unnecessary.

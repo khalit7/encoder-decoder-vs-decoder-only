@@ -36,7 +36,7 @@ FIELDS = (
 
 def fetch(url: str) -> dict:
     req = urllib.request.Request(
-        url, headers={"User-Agent": "transcribed-transformer corpus fetch"}
+        url, headers={"User-Agent": "encoder-decoder-vs-decoder-only corpus fetch"}
     )
     while True:
         try:
