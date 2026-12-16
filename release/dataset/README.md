@@ -43,6 +43,8 @@ This is the release of the experiments in
 [github.com/khalit7/encoder-decoder-vs-decoder-only](https://github.com/khalit7/encoder-decoder-vs-decoder-only), which
 compares encoder-decoder and decoder-only models on long-input, short-output tasks. It is the permissively licensed part
 of that project's labelled data: the general questions on the three corpora that allow redistribution.
+The experiments are written up in two posts: [Revisiting Encoder-Decoder Models](https://levelup.gitconnected.com/encoder-decoder-vs-decoder-only-llm-e9812c936f32) and
+[Improving Decoder-Only Models by Putting an Encoder in Front](https://levelup.gitconnected.com/encoder-in-front-of-decoder-only-llm-86a0c4359f40).
 
 ## Contents
 

@@ -9,6 +9,10 @@ COMMIT = sys.argv[1]
 REPO = "https://github.com/khalit7/encoder-decoder-vs-decoder-only"
 DS = "https://huggingface.co/datasets/khalit/transcript-qa"
 HERE = Path(__file__).parent
+POSTS = {
+    "post1": ("Revisiting Encoder-Decoder Models", "https://levelup.gitconnected.com/encoder-decoder-vs-decoder-only-llm-e9812c936f32"),
+    "post2": ("Improving Decoder-Only Models by Putting an Encoder in Front", "https://levelup.gitconnected.com/encoder-in-front-of-decoder-only-llm-86a0c4359f40"),
+}
 
 NOTICE = """Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms
 
@@ -20,6 +24,7 @@ distribute that is derived from it.
 
 MODELS = {
     "t5gemma2-1b-enc-gemma3-270m-merged-attention": dict(
+        post="post2",
         run="e5-merged-attention-fitted-t5gemma2-1b-enc-gemma3-270m", backend="merged", size="1.27B",
         bases=["google/t5gemma-2-1b-1b", "google/gemma-3-270m"],
         derived="the encoder of T5Gemma 2 1B-1B (google/t5gemma-2-1b-1b) and the decoder-only Gemma 3 270M (google/gemma-3-270m), joined into one model",
@@ -39,6 +44,7 @@ the decoder predicts the continuation. Then fine-tuning on the task for one epoc
 (CallCenterEN, CC BY-NC 4.0; MeetingBank, CC BY-NC-SA 4.0; SPoRC, research use). Treat this model as research-only.""",
     ),
     "t5gemma2-1b-enc-270m-dec-stitched": dict(
+        post="post1",
         run="e4mm-1b-enc-270m-dec", backend="stitched", size="1.27B",
         bases=["google/t5gemma-2-1b-1b", "google/t5gemma-2-270m-270m"],
         derived="the encoder of T5Gemma 2 1B-1B (google/t5gemma-2-1b-1b) and the decoder of T5Gemma 2 270M-270M (google/t5gemma-2-270m-270m), joined into one model",
@@ -53,6 +59,7 @@ end on the task for one epoch; no adaptation stage.""",
         data_extra="",
     ),
     "t5gemma2-1b-1b-line-pooled": dict(
+        post="post1",
         run="e4pooled-t5gemma2-1b-1b", backend="hf_encdec", size="1.70B",
         bases=["google/t5gemma-2-1b-1b"],
         derived="T5Gemma 2 1B-1B (google/t5gemma-2-1b-1b)",
@@ -97,6 +104,7 @@ The task: read a conversation transcript with numbered lines and a question with
 - Parameters: {size}
 - Run name in the repository: `{run}`
 - Source code: {repo} at commit `{commit_short}`
+- Write-up: [{post_title}]({post_url})
 
 ## Results
 
@@ -159,7 +167,7 @@ for name, m in MODELS.items():
     bases = m["bases"]
     card = CARD.format(
         base_yaml="\n".join(f"- {b}" for b in bases), title=m["title"], what=m["what"], repo=REPO,
-        repo_name=REPO.rsplit("/", 1)[1], size=m["size"], run=m["run"], commit_short=COMMIT[:7], ds=DS,
+        repo_name=REPO.rsplit("/", 1)[1], size=m["size"], run=m["run"], commit_short=COMMIT[:7], ds=DS, post_title=POSTS[m["post"]][0], post_url=POSTS[m["post"]][1],
         s0=m["scores"][0], s1=m["scores"][1], s2=m["scores"][2], compare=m["compare"],
         plural="s" if len(bases) > 1 else "", their="their" if len(bases) > 1 else "its",
         bases_md=", ".join(f"[{b}](https://huggingface.co/{b})" for b in bases), hf_name=name, backend=m["backend"],

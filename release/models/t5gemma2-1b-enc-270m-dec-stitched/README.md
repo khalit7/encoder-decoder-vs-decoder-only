@@ -30,6 +30,7 @@ The task: read a conversation transcript with numbered lines and a question with
 - Parameters: 1.27B
 - Run name in the repository: `e4mm-1b-enc-270m-dec`
 - Source code: https://github.com/khalit7/encoder-decoder-vs-decoder-only at commit `25daddb`
+- Write-up: [Revisiting Encoder-Decoder Models](https://levelup.gitconnected.com/encoder-decoder-vs-decoder-only-llm-e9812c936f32)
 
 ## Results
 

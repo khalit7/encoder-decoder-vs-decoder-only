@@ -3,6 +3,12 @@
 Research on models that read a long conversation transcript and write a short structured answer. The aim is to build
 such a model by combining encoders and decoders that already exist, and to measure what makes the combination work.
 
+Written up in two posts:
+[Revisiting Encoder-Decoder Models](https://levelup.gitconnected.com/encoder-decoder-vs-decoder-only-llm-e9812c936f32)
+(questions 1 and 3) and
+[Improving Decoder-Only Models by Putting an Encoder in Front](https://levelup.gitconnected.com/encoder-in-front-of-decoder-only-llm-86a0c4359f40)
+(question 2). The code, data and models are released; see [Released](#released).
+
 > **Status (2026-12-08).** The project focuses on the three questions below. Every number in this file comes from a
 > recorded run, one seed each. The section "What has been run so far" is a snapshot and will change as runs are added.
 

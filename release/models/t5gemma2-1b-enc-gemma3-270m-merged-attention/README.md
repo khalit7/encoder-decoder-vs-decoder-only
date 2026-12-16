@@ -34,6 +34,7 @@ The task: read a conversation transcript with numbered lines and a question with
 - Parameters: 1.27B
 - Run name in the repository: `e5-merged-attention-fitted-t5gemma2-1b-enc-gemma3-270m`
 - Source code: https://github.com/khalit7/encoder-decoder-vs-decoder-only at commit `25daddb`
+- Write-up: [Improving Decoder-Only Models by Putting an Encoder in Front](https://levelup.gitconnected.com/encoder-in-front-of-decoder-only-llm-86a0c4359f40)
 
 ## Results
 
